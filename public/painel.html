@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Painel — Stryker Streaming</title>
+<link rel="icon" type="image/png" href="/painel/favicon.png">
+<link rel="stylesheet" href="/painel/painel.css">
+</head>
+<body>
+
+<header class="topo">
+  <div class="topo__marca">
+    <img src="/painel/marca.png" alt="" width="32" height="25">
+    Stryker
+  </div>
+  <div class="topo__dir">
+    <span id="quem"></span>
+    <button class="btn btn--fantasma btn--pequeno" id="sair">Sair</button>
+  </div>
+</header>
+
+<nav class="abas" role="tablist">
+  <button class="aba" role="tab" data-aba="conteudo"   aria-selected="true">Conteúdo</button>
+  <button class="aba" role="tab" data-aba="horario"    aria-selected="false">Horário</button>
+  <button class="aba" role="tab" data-aba="publicar"   aria-selected="false">Publicação</button>
+  <button class="aba" role="tab" data-aba="medicao"    aria-selected="false">Medição</button>
+  <button class="aba" role="tab" data-aba="usuarios"   aria-selected="false">Usuários</button>
+  <button class="aba" role="tab" data-aba="registro"   aria-selected="false">Registro</button>
+</nav>
+
+<main>
+  <div id="recado" class="aviso" hidden></div>
+
+  <!-- ===================== CONTEÚDO ===================== -->
+  <section id="sec-conteudo">
+    <div class="secao__cabeca">
+      <h2>Conteúdo do site</h2>
+      <p>O que muda com o tempo. O layout e os textos das seções continuam no HTML —
+         aqui ficam só os dados que precisam estar sempre certos.</p>
+    </div>
+
+    <div id="pendencias" class="aviso aviso--alerta" hidden></div>
+
+    <div class="cartao" id="campos"></div>
+
+    <div class="acoes">
+      <button class="btn" id="salvarConteudo">Salvar</button>
+      <button class="btn btn--fantasma" id="conferirWa">Conferir o número do WhatsApp</button>
+    </div>
+    <div id="resultadoWa" class="aviso" hidden style="margin-top:14px"></div>
+  </section>
+
+  <!-- ===================== HORÁRIO ===================== -->
+  <section id="sec-horario" hidden>
+    <div class="secao__cabeca">
+      <h2>Horário de atendimento</h2>
+      <p>Faixa que atravessa a meia-noite é aceita (18:00–02:00 vira o dia).
+         O site calcula "atendendo agora" no relógio de quem está lendo.</p>
+    </div>
+    <div class="cartao">
+      <div id="estadoAgora" class="aviso"></div>
+      <div id="faixas"></div>
+      <div class="acoes" style="margin-top:14px">
+        <button class="btn btn--fantasma btn--pequeno" id="addFaixa">Adicionar faixa</button>
+        <button class="btn" id="salvarHorario">Salvar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== PUBLICAÇÃO ===================== -->
+  <section id="sec-publicar" hidden>
+    <div class="secao__cabeca">
+      <h2>Publicação</h2>
+      <p>O que você edita não vai ao ar sozinho. Publicar congela o conteúdo numa versão;
+         voltar atrás é um clique.</p>
+    </div>
+    <div class="cartao">
+      <div id="estadoPublicacao" class="aviso"></div>
+      <div class="campo">
+        <label for="observacao">Observação (opcional)</label>
+        <input id="observacao" maxlength="200" placeholder="Ex.: novo número de WhatsApp">
+      </div>
+      <button class="btn" id="publicar">Publicar agora</button>
+    </div>
+    <div class="cartao">
+      <h3 style="font-size:1rem;margin-bottom:10px">Histórico</h3>
+      <table><tbody id="historico"></tbody></table>
+    </div>
+  </section>
+
+  <!-- ===================== MEDIÇÃO ===================== -->
+  <section id="sec-medicao" hidden>
+    <div class="secao__cabeca">
+      <h2>Medição</h2>
+      <p>De onde sai contato. Sem cookie, sem identificador de pessoa — só a contagem
+         de cliques por ponto da página.</p>
+    </div>
+    <div class="cartao" id="medicao"></div>
+  </section>
+
+  <!-- ===================== USUÁRIOS ===================== -->
+  <section id="sec-usuarios" hidden>
+    <div class="secao__cabeca">
+      <h2>Usuários</h2>
+      <p>A senha de um usuário novo aparece uma única vez, aqui, e nunca mais.</p>
+    </div>
+    <div class="cartao">
+      <table>
+        <thead><tr><th>Usuário</th><th>Nome</th><th>Perfil</th><th>Estado</th><th></th></tr></thead>
+        <tbody id="usuarios"></tbody>
+      </table>
+    </div>
+    <div class="cartao">
+      <h3 style="font-size:1rem;margin-bottom:12px">Novo usuário</h3>
+      <div class="campo"><label for="nUsuario">Usuário</label><input id="nUsuario"></div>
+      <div class="campo"><label for="nNome">Nome</label><input id="nNome"></div>
+      <div class="campo"><label for="nPerfil">Perfil</label><select id="nPerfil"></select></div>
+      <div class="campo">
+        <label for="nSenhaAtual">Sua senha (confirmação)</label>
+        <input id="nSenhaAtual" type="password" autocomplete="current-password">
+        <span class="ajuda">Criar usuário é ação crítica: pedimos a senha de novo mesmo com você logado.</span>
+      </div>
+      <button class="btn" id="criarUsuario">Criar</button>
+    </div>
+  </section>
+
+  <!-- ===================== REGISTRO ===================== -->
+  <section id="sec-registro" hidden>
+    <div class="secao__cabeca">
+      <h2>Registro</h2>
+      <p>Quem mudou o quê, quando. Escrito em frase, não em JSON.</p>
+    </div>
+    <div class="cartao">
+      <table>
+        <thead><tr><th>Quando</th><th>O que aconteceu</th></tr></thead>
+        <tbody id="registro"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script src="/painel/painel.js" defer></script>
+</body>
+</html>

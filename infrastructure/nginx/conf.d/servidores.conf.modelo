@@ -1,0 +1,97 @@
+# ============================================================
+# servidores.conf.modelo
+#
+# Copie para servidores.conf e troque os domínios. Fica como
+# .modelo de propósito: o Nginx carrega *.conf, então o arquivo
+# modelo não entra em uso por acidente com domínio de exemplo.
+#
+#   cp servidores.conf.modelo servidores.conf
+#   nano servidores.conf
+#   docker compose exec nginx nginx -t && docker compose exec nginx nginx -s reload
+#
+# São dois servidores porque são dois produtos com riscos
+# diferentes: o site é público e quer ser encontrado; o painel
+# quer ser encontrado por quatro pessoas.
+# ============================================================
+
+# ---------- health-check interno do container ----------
+server {
+  listen 80 default_server;
+  server_name _;
+
+  location = /nginx-saude { return 200 "ok\n"; }
+
+  # Desafio do Let's Encrypt precisa responder em HTTP.
+  location ^~ /.well-known/acme-challenge/ { root /var/www/certbot; }
+
+  # Todo o resto vai para HTTPS.
+  location / { return 301 https://$host$request_uri; }
+}
+
+# ============================================================
+# SITE PÚBLICO
+# ============================================================
+server {
+  listen 443 ssl;
+  http2 on;
+  server_name strykerstreaming.com.br www.strykerstreaming.com.br;
+
+  ssl_certificate     /etc/letsencrypt/live/strykerstreaming.com.br/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/strykerstreaming.com.br/privkey.pem;
+
+  limit_req zone=geral burst=60 nodelay;
+  limit_conn conexoes 40;
+
+  # Estáticos direto do disco: o Node nem fica sabendo. CSS, JS e
+  # as imagens da marca não mudam entre publicações — o conteúdo
+  # variável vem pela API.
+  location ~* ^/(css|js|assets)/ {
+    root /var/www/site;
+    expires 30d;
+    add_header Cache-Control "public, max-age=2592000";
+    access_log off;
+  }
+
+  # A API pública tem limite próprio: é a única superfície que o
+  # visitante alcança sem sessão.
+  location /api/publico/ {
+    limit_req zone=api burst=20 nodelay;
+    include /etc/nginx/conf.d/repasse.inc;
+  }
+
+  # O painel NÃO responde no domínio público. 404 e não 403:
+  # 403 confirmaria que existe algo ali.
+  location ~ ^/(entrar|painel) { return 404; }
+
+  location / {
+    include /etc/nginx/conf.d/repasse.inc;
+  }
+}
+
+# ============================================================
+# PAINEL
+# ============================================================
+server {
+  listen 443 ssl;
+  http2 on;
+  server_name painel.strykerstreaming.com.br;
+
+  ssl_certificate     /etc/letsencrypt/live/painel.strykerstreaming.com.br/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/painel.strykerstreaming.com.br/privkey.pem;
+
+  # Nenhum buscador precisa conhecer este host.
+  add_header X-Robots-Tag "noindex, nofollow, noarchive" always;
+
+  # O login é o alvo óbvio de força bruta. 1 requisição por
+  # segundo com rajada de 5 não incomoda quem digita errado uma
+  # vez e inviabiliza quem tenta dez mil senhas.
+  location = /api/entrar {
+    limit_req zone=login burst=5 nodelay;
+    include /etc/nginx/conf.d/repasse.inc;
+  }
+
+  location / {
+    limit_req zone=geral burst=40 nodelay;
+    include /etc/nginx/conf.d/repasse.inc;
+  }
+}

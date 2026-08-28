@@ -1,0 +1,22 @@
+# Segredos nunca entram no repositório. Nenhuma exceção.
+.env
+.env.local
+.env.production
+*.pem
+*.key
+
+node_modules/
+npm-debug.log*
+
+# Cache da última publicação e backups locais
+.cache/
+infrastructure/backup/dados/
+
+# Certificados emitidos na máquina
+infrastructure/ssl/live/
+infrastructure/ssl/archive/
+
+.DS_Store
+*.swp
+.vscode/
+.idea/

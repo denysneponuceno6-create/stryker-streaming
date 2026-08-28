@@ -1,0 +1,148 @@
+/* ============================================================
+   PAINEL — estilo
+
+   Os mesmos tokens do site, de propósito: quem entra aqui é dono
+   da marca e precisa reconhecer que está no lugar certo. O que
+   muda é a densidade — o site é vitrine, o painel é ferramenta,
+   e ferramenta mostra mais coisa por tela.
+
+   Sem framework de CSS. O painel inteiro tem seis componentes;
+   importar um framework custaria mais bytes que o painel todo.
+   ============================================================ */
+:root{
+  --ink:#08080A;
+  --ink-2:#0E0E12;
+  --surface:#141419;
+  --surface-2:#1B1B22;
+  --line:rgba(255,255,255,.09);
+  --line-strong:rgba(255,255,255,.16);
+  --red:#E8121E;
+  --red-hot:#FF3B2E;
+  --bone:#F3F3F5;
+  --ash:#9A9AA6;
+  --ash-dim:#6E6E7A;
+  --ok:#28C76F;
+  --alerta:#FFB020;
+  --ff-display:'Saira',system-ui,sans-serif;
+  --ff-body:system-ui,-apple-system,'Segoe UI',sans-serif;
+  --radius:12px;
+  --radius-sm:8px;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+*{margin:0}
+body{
+  font-family:var(--ff-body);
+  background:var(--ink);
+  color:var(--bone);
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--red-hot);text-decoration:none}
+a:hover{text-decoration:underline}
+h1,h2,h3{font-family:var(--ff-display);font-weight:700;line-height:1.2}
+
+/* ---------- entrar ---------- */
+.entrar{
+  min-height:100dvh;display:grid;place-items:center;padding:24px;
+  background:radial-gradient(60% 60% at 50% 0%,rgba(232,18,30,.14),transparent 70%),var(--ink);
+}
+.entrar__caixa{
+  width:100%;max-width:380px;background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--radius);padding:32px 28px;
+}
+.entrar__marca{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+.entrar__marca img{width:38px;height:30px}
+.entrar__marca b{font-family:var(--ff-display);letter-spacing:.02em}
+.entrar__marca span{color:var(--ash);font-size:.85rem;display:block;font-weight:400}
+
+/* ---------- layout ---------- */
+.topo{
+  position:sticky;top:0;z-index:10;
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+  padding:12px 20px;background:rgba(8,8,10,.92);
+  border-bottom:1px solid var(--line);backdrop-filter:blur(8px);
+}
+.topo__marca{display:flex;align-items:center;gap:9px;font-family:var(--ff-display);font-weight:700}
+.topo__marca img{width:32px;height:25px}
+.topo__dir{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:.85rem;color:var(--ash)}
+
+.abas{display:flex;gap:4px;padding:10px 20px 0;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.aba{
+  background:none;border:0;color:var(--ash);font:inherit;font-size:.92rem;
+  padding:9px 14px;border-radius:var(--radius-sm) var(--radius-sm) 0 0;cursor:pointer;
+  border-bottom:2px solid transparent;
+}
+.aba:hover{color:var(--bone)}
+.aba[aria-selected="true"]{color:var(--bone);border-bottom-color:var(--red)}
+
+main{max-width:980px;margin:0 auto;padding:24px 20px 80px}
+section[hidden]{display:none}
+.secao__cabeca{margin-bottom:18px}
+.secao__cabeca h2{font-size:1.35rem}
+.secao__cabeca p{color:var(--ash);font-size:.92rem;margin-top:4px}
+
+/* ---------- cartões e campos ---------- */
+.cartao{
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--radius);padding:20px;margin-bottom:16px;
+}
+.campo{margin-bottom:16px}
+.campo label{display:block;font-size:.86rem;font-weight:600;margin-bottom:5px}
+.campo .ajuda{display:block;color:var(--ash-dim);font-size:.8rem;margin-top:4px}
+input,select,textarea{
+  width:100%;font:inherit;color:var(--bone);
+  background:var(--ink-2);border:1px solid var(--line-strong);
+  border-radius:var(--radius-sm);padding:10px 12px;
+}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--red);outline-offset:1px}
+input[type=checkbox]{width:auto}
+
+.btn{
+  font:inherit;font-weight:600;cursor:pointer;
+  background:var(--red);color:#fff;border:0;
+  border-radius:var(--radius-sm);padding:10px 18px;
+}
+.btn:hover{background:var(--red-hot)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn--fantasma{background:transparent;border:1px solid var(--line-strong);color:var(--bone)}
+.btn--pequeno{padding:6px 12px;font-size:.85rem}
+.acoes{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+/* ---------- avisos ---------- */
+.aviso{
+  border-radius:var(--radius-sm);padding:12px 14px;font-size:.9rem;margin-bottom:16px;
+  border:1px solid var(--line-strong);background:var(--surface-2);
+}
+.aviso--alerta{border-color:rgba(255,176,32,.4);background:rgba(255,176,32,.08)}
+.aviso--erro{border-color:rgba(232,18,30,.45);background:rgba(232,18,30,.1)}
+.aviso--ok{border-color:rgba(40,199,111,.4);background:rgba(40,199,111,.08)}
+.aviso ul{margin:6px 0 0 18px}
+
+/* ---------- tabelas ---------- */
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--ash);font-weight:600;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+tbody tr:hover{background:var(--surface-2)}
+
+.etiqueta{
+  display:inline-block;font-size:.75rem;padding:2px 8px;border-radius:99px;
+  border:1px solid var(--line-strong);color:var(--ash);
+}
+.etiqueta--ok{color:var(--ok);border-color:rgba(40,199,111,.4)}
+.etiqueta--alerta{color:var(--alerta);border-color:rgba(255,176,32,.4)}
+
+/* ---------- grade de horário ---------- */
+.horario{display:grid;grid-template-columns:110px 1fr 1fr 70px;gap:8px;align-items:center;margin-bottom:8px}
+.horario span{color:var(--ash);font-size:.9rem}
+
+/* ---------- barras da medição ---------- */
+.barra{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden}
+.barra i{display:block;height:100%;background:var(--red)}
+
+.vazio{color:var(--ash-dim);font-size:.9rem;padding:14px 0}
+
+@media (max-width:640px){
+  .horario{grid-template-columns:1fr 1fr;grid-template-areas:"dia dia" "abre fecha" "ativo ativo"}
+  main{padding:18px 14px 60px}
+}

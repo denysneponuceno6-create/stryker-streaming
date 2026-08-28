@@ -1,0 +1,152 @@
+# ============================================================
+# docker-compose.yml — a pilha completa numa VPS
+#
+# Quatro serviços, nesta ordem de dependência:
+#   postgres → app → nginx → certbot
+#
+# Decisões que valem explicação:
+#
+# 1. O POSTGRES NÃO PUBLICA PORTA. Nenhum `ports:` nele. O banco
+#    só é alcançável pela rede interna do Docker. Publicar 5432
+#    na VPS é o erro mais comum e mais caro deste tipo de deploy:
+#    bots varrem a internet inteira procurando exatamente isso.
+#
+# 2. A APLICAÇÃO TAMBÉM NÃO PUBLICA. Só o Nginx fala com o mundo.
+#    Assim ninguém alcança o Node por IP:3000 driblando o TLS, o
+#    rate limit e os cabeçalhos do proxy.
+#
+# 3. DOIS PAPÉIS NO BANCO. A aplicação usa `stryker_app`, que não
+#    pode alterar schema. As migrações usam o dono. Um bug de
+#    injeção no caminho de requisição não consegue um DROP TABLE.
+#
+# 4. REDIS NÃO ESTÁ AQUI. Ele entra quando houver mais de uma
+#    instância da aplicação, e o motivo será concreto: mover o
+#    rate limiting para fora da memória do processo. Subir Redis
+#    agora seria um serviço a manter, sem problema para resolver.
+# ============================================================
+
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-stryker}
+      POSTGRES_USER: ${POSTGRES_USER:-stryker_owner}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?defina APP_DB_PASSWORD no .env}
+      # Sem isso o Postgres aceita conexão local sem senha, e a
+      # rede interna do Docker conta como local.
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --encoding=UTF8"
+      TZ: ${TZ:-America/Sao_Paulo}
+    volumes:
+      - dados_postgres:/var/lib/postgresql/data
+      # Roda uma vez, no primeiro start: cria o papel restrito.
+      - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
+    networks: [interna]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-stryker_owner} -d ${POSTGRES_DB:-stryker}"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    # Ajuste conforme a VPS. Estes números servem para 2 GB de RAM.
+    command: >
+      postgres
+      -c max_connections=60
+      -c shared_buffers=192MB
+      -c effective_cache_size=512MB
+      -c work_mem=6MB
+      -c log_min_duration_statement=1000
+      -c log_lock_waits=on
+    deploy:
+      resources:
+        limits: { memory: 768m }
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      TZ: ${TZ:-America/Sao_Paulo}
+
+      # Papel restrito: usado em toda requisição.
+      DATABASE_URL: postgres://stryker_app:${APP_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-stryker}
+      # Papel com DDL, usado só pelas migrações na partida.
+      DATABASE_URL_ADMIN: postgres://${POSTGRES_USER:-stryker_owner}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-stryker}
+      DATABASE_SSL: "false"
+
+      SESSION_SECRET: ${SESSION_SECRET:?gere com: openssl rand -hex 32}
+
+      PAINEL_HOST: ${PAINEL_HOST:-}
+      SITE_ORIGIN: ${SITE_ORIGIN:-}
+      SITE_URL: ${SITE_URL:-}
+      SERVIR_SITE: ${SERVIR_SITE:-true}
+
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASS: ${ADMIN_PASS:-}
+
+      WHATSAPP_TOKEN: ${WHATSAPP_TOKEN:-}
+      WHATSAPP_PHONE_ID: ${WHATSAPP_PHONE_ID:-}
+      META_ACCESS_TOKEN: ${META_ACCESS_TOKEN:-}
+      IG_BUSINESS_ID: ${IG_BUSINESS_ID:-}
+    volumes:
+      - cache_publicacao:/app/.cache
+    networks: [interna]
+    # Sem `ports:`. Só o Nginx alcança a aplicação.
+    security_opt: [no-new-privileges:true]
+    deploy:
+      resources:
+        limits: { memory: 384m }
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on: [app]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infrastructure/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infrastructure/nginx/conf.d:/etc/nginx/conf.d:ro
+      - certificados:/etc/letsencrypt
+      - desafio_acme:/var/www/certbot
+      # O Nginx entrega CSS, JS e imagens direto do disco. Uma
+      # logo não precisa passar pelo Node para ser servida.
+      - ./site:/var/www/site:ro
+    networks: [interna]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/nginx-saude"]
+      interval: 30s
+      timeout: 4s
+      retries: 3
+
+  # Renova os certificados a cada 12h. O Nginx recarrega sozinho
+  # a cada 6h para pegar o que foi renovado.
+  certbot:
+    image: certbot/certbot:latest
+    restart: unless-stopped
+    volumes:
+      - certificados:/etc/letsencrypt
+      - desafio_acme:/var/www/certbot
+    entrypoint: >
+      sh -c "trap exit TERM;
+             while :; do certbot renew --webroot -w /var/www/certbot --quiet;
+             sleep 12h & wait $${!}; done"
+
+volumes:
+  dados_postgres:
+  cache_publicacao:
+  certificados:
+  desafio_acme:
+
+networks:
+  interna:
+    driver: bridge

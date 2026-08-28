@@ -1,0 +1,12 @@
+node_modules
+npm-debug.log
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+.cache
+test
+docs
+*.md
+infrastructure/backup/dados

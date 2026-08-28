@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Entrar — Stryker Streaming</title>
+<link rel="icon" type="image/png" href="/painel/favicon.png">
+<link rel="stylesheet" href="/painel/painel.css">
+</head>
+<body>
+
+<main class="entrar">
+  <div class="entrar__caixa">
+    <div class="entrar__marca">
+      <img src="/painel/marca.png" alt="" width="38" height="30">
+      <b>Stryker <span>painel de conteúdo</span></b>
+    </div>
+
+    <div id="aviso" class="aviso aviso--erro" hidden></div>
+
+    <div class="campo">
+      <label for="usuario">Usuário</label>
+      <input id="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" autofocus>
+    </div>
+
+    <div class="campo">
+      <label for="senha">Senha</label>
+      <input id="senha" type="password" autocomplete="current-password">
+    </div>
+
+    <!-- Só aparece quando o servidor responde 428 pedindo o código.
+         Mostrar o campo sempre ensinaria a ignorá-lo. -->
+    <div class="campo" id="campoCodigo" hidden>
+      <label for="codigo">Código de verificação</label>
+      <input id="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+      <span class="ajuda">Os 6 dígitos do seu aplicativo autenticador.</span>
+    </div>
+
+    <button class="btn" id="botao" style="width:100%">Entrar</button>
+  </div>
+</main>
+
+<script src="/painel/entrar.js" defer></script>
+</body>
+</html>
